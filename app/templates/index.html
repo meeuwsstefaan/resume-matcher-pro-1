@@ -1,10 +1,14 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>$Title$</title>
-</head>
-<body>
-$END$
-</body>
-</html>
+<!-- app/templates/index.html -->
+{% extends "layout.html" %}
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<h1>AI Space Explorer</h1>
+<p>Upload your CV as a freelancer, post jobs as a company, and view matching reports.</p>
+
+<div style="display:flex; gap: 12px; flex-wrap: wrap;">
+    <a class="button" href="{{ url_for('web.register_page') }}?role=freelancer">Register as Freelancer</a>
+    <a class="button" href="{{ url_for('web.register_page') }}?role=poster">Register as Company</a>
+    <a class="button" href="{{ url_for('web.login_page') }}">Login</a>
+</div>
+{% endblock %}

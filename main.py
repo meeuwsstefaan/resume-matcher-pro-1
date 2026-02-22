@@ -1,16 +1,39 @@
-# This is a sample Python script.
+import os
+from datetime import datetime
+from os import environ
 
-# Press Shift+F10 to execute it or replace it with your code.
-# Press Double Shift to search everywhere for classes, files, tool windows, actions, and settings.
+from app import create_app
+from app.extensions import socketio
+
+if __name__ == "__main__":
+    print(f"T: {datetime.now().strftime("%m-%d-%Y")} @ {datetime.now().strftime("%H:%M:%S")}")
+
+if os.getenv("APP_DEBUG").lower() == "true":
+    print("AI Space Explorer running in APP_DEBUG mode")
+    print("CWD: ", os.getcwd())
+    print(f"__file__: {__file__}")
+else:
+    print("AI Space Explorer running in production mode")
+
+app = create_app()  # to build the Flask app instance
 
 
-def print_hi(name):
-    # Use a breakpoint in the code line below to debug your script.
-    print(f'Hi, {name}')  # Press Ctrl+F8 to toggle the breakpoint.
+# For convenience, we add a simple endpoint to check if the server is running.
+@app.get("/")
+def index():
+    return {
+        "message": "API is running",
+        "health": "/api/health",
+        "auth_register": "/api/auth/register (POST)",
+        "auth_login": "/api/auth/login (POST)",
+    }
 
 
-# Press the green button in the gutter to run the script.
-if __name__ == '__main__':
-    print_hi('PyCharm')
-
-# See PyCharm help at https://www.jetbrains.com/help/pycharm/
+# Starts the server
+socketio.run(
+    app,
+    host="0.0.0.0",
+    port=5000,
+    debug=True,
+    allow_unsafe_werkzeug=True,
+)

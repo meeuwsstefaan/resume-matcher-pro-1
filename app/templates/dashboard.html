@@ -1,10 +1,28 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>$Title$</title>
-</head>
-<body>
-$END$
-</body>
-</html>
+<!-- app/templates/dashboard.html -->
+{% extends "layout.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<h1>Dashboard</h1>
+
+<div id="whoami">Checking login...</div>
+
+<section id="freelancerSection" hidden>
+    <h2>Freelancer</h2>
+    <form id="resumeForm">
+        <label>Upload CV (PDF/DOCX): <input type="file" name="file" required /></label>
+        <button type="submit">Upload resume</button>
+    </form>
+    <button id="btnRecomputeFreelancer" type="button">Recompute my matches</button>
+    <button id="btnRecomputeSkillsFromLatestResume" type="button">Reset skills from latest resume</button>
+    <button id="btnLoadFreelancerReport" type="button">Load my matching jobs</button>
+    <pre id="freelancerOut"></pre>
+</section>
+
+<section id="companySection" hidden>
+    <h2>Company</h2>
+    <button id="btnRecomputeCompany" type="button">Recompute company matches</button>
+    <button id="btnLoadCompanyReport" type="button">Load matching freelancers</button>
+    <pre id="companyOut"></pre>
+</section>
+{% endblock %}

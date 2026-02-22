@@ -1,10 +1,32 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>$Title$</title>
+    <meta charset="UTF-8">
+    <title>Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
 </head>
 <body>
-$END$
+<main class="container">
+    <h1>Login</h1>
+
+    <form id="loginForm">
+        <label>
+            Email
+            <input type="email" name="email" required />
+        </label>
+
+        <label>
+            Password
+            <input type="password" name="password" required />
+        </label>
+
+        <button type="submit">Login</button>
+    </form>
+
+    <pre id="loginOut"></pre>
+    <p><a href="{{ url_for('web.index') }}">Back</a></p>
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
 </body>
 </html>

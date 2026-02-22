@@ -1,10 +1,31 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>$Title$</title>
-</head>
-<body>
-$END$
-</body>
-</html>
+<!-- app/templates/register.html -->
+{% extends "layout.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<h1>Register</h1>
+
+<form id="registerForm">
+    <label>
+        Role
+        <select name="role" id="registerRole">
+            <option value="freelancer">Freelancer</option>
+            <option value="poster">Company (Poster)</option>
+        </select>
+    </label>
+
+    <label>
+        Email
+        <input type="email" name="email" required />
+    </label>
+
+    <label>
+        Password
+        <input type="password" name="password" required />
+    </label>
+
+    <button type="submit">Create account</button>
+</form>
+
+<pre id="registerOut"></pre>
+{% endblock %}
