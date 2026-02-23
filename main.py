@@ -5,6 +5,7 @@ from os import environ
 from app import create_app
 from app.extensions import socketio
 
+# Main entry point
 if __name__ == "__main__":
     print(f"T: {datetime.now().strftime("%m-%d-%Y")} @ {datetime.now().strftime("%H:%M:%S")}")
 
