@@ -1,5 +1,38 @@
 DEFAULT_SKILL_KEYWORDS = (
     #
+    # LAYERS OF AI
+    #
+    # Artificial Intelligence
+    "artificial intelligence", "machine learning", "deep learning", "neural networks",
+    "intelligent robotics", "reinforcement learning", "speech recognition", "expert systems",
+    "algorithm building", "AI ethics", "cognitive computing", "knowledge representation", "robotics",
+    # Machine Learning
+    "K-means", "PCA (Principal Component Analysis)", "decision trees", "linear regression",
+    "logistic regression", "K-nearest neighbors", "support vector machine", "naive bayes",
+    # Neural Networks
+    "boltzmann machine", "convolution networks", "backpropagation", "multi-layer perceptron",
+    "feed-forward network", "perceptron", "hopfield network", "recurrent neural network",
+    # Deep Learning
+    "CNN (convolutional neural network)", "RNN (recurrent neural network)", "LSTM (long short-term memory)", "GAN (generative adversarial network)",
+    "autoencoders", "transformers", "deep belief network", "self-organizing maps",
+    # Generative AI
+    "RLHF (reinforcement learning from human feedback)", "LLM (large language model)", "few-shot learning", "GAN (generative adversarial networks",
+    "foundation models", "diffusion models", "multimodal AI", "langchain",
+    # agentic AI
+    "memory and context handling", "multi-agent systems", "feedback loops", "workflow automation",
+    "ai agents", "goal-oriented reasoning", "tool use and integration", "autonomous decision making",
+    #
+    # 8 types of LLMs used in AI Agents
+    #
+    "GPT", "generative pretrained transformer",
+    "MoE", "mixture of experts",
+    "LRM", "large reasoning model",
+    "VLM", "vision language model",
+    "SLM", "small language model",
+    "LAM", "large action model",
+    "HLM", "hierarchical language model",
+    "LCM", "large context model",
+    #
     # TYPICAL AI SKILLS
     #
     "flask", "fastapi", "django",

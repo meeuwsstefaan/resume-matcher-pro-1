@@ -32,7 +32,7 @@ async function apiFetch(path, options = {}) {
     return data;
 }
 
-// ... existing code ...
+
 async function refreshWhoAmI() {
     const el = document.getElementById("whoami");
     if (!el) return;
@@ -57,6 +57,8 @@ async function refreshWhoAmI() {
         } else if (role === "poster") {
             if (companySection) companySection.hidden = false;
 
+            initJobForm();
+            initCompanyJobsList();
             initCompanyMatchingButtons();
         } else {
             el.textContent += " (no dashboard sections for this role)";
@@ -67,7 +69,131 @@ async function refreshWhoAmI() {
         if (companySection) companySection.hidden = true;
     }
 }
-// ... existing code ...
+
+let jobFormInitialized = false;
+
+function initJobForm() {
+    if (jobFormInitialized) return;
+
+    const form = document.getElementById("jobForm");
+    if (!form) return;
+
+    const companySection = document.getElementById("companySection");
+    if (companySection && companySection.hidden) return;
+
+    jobFormInitialized = true;
+
+    const out = document.getElementById("companyOut");
+
+    form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        if (out) out.textContent = "Creating job...";
+
+        const fd = new FormData(form);
+
+        const title = String(fd.get("title") || "").trim();
+        const description = String(fd.get("description") || "").trim();
+
+        const location = String(fd.get("location") || "").trim();
+        const workMode = String(fd.get("work_mode") || "").trim();
+
+        const techStackRaw = String(fd.get("tech_stack") || "");
+        const techStack = techStackRaw
+            .split(",")
+            .map(s => s.trim())
+            .filter(Boolean);
+
+        const payload = {
+            jobs: [
+                {
+                    title: title,
+                    description: description,
+                    location: location || null,
+                    work_mode: workMode || null,
+                    tech_stack: techStack,
+                    requirements: {}
+                }
+            ]
+        };
+
+        try {
+            const data = await apiFetch("/api/posters/company/jobs/bulk", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(payload),
+            });
+            if (out) out.textContent = JSON.stringify(data, null, 2);
+            form.reset();
+        } catch (e) {
+            if (out) out.textContent = String(e);
+        }
+    });
+}
+
+let companyJobsInitialized = false;
+
+function initCompanyJobsList() {
+    if (companyJobsInitialized) return;
+
+    const btn = document.getElementById("btnLoadMyJobs");
+    if (!btn) return;
+
+    const companySection = document.getElementById("companySection");
+    if (companySection && companySection.hidden) return;
+
+    companyJobsInitialized = true;
+
+    const out = document.getElementById("companyOut");
+
+    btn.addEventListener("click", async () => {
+        if (out) out.textContent = "Loading jobs...";
+        try {
+            const data = await apiFetch("/api/posters/company/jobs?page=1&per_page=50");
+            const jobs = Array.isArray(data.jobs) ? data.jobs : [];
+
+            if (!jobs.length) {
+                if (out) out.textContent = "No jobs yet.";
+                return;
+            }
+
+            const lines = [];
+            lines.push(`Jobs (${jobs.length}):`);
+            lines.push("");
+
+            for (const j of jobs) {
+                lines.push(`#${j.id} — ${j.title}`);
+
+                if (j.location) lines.push(`  Location: ${j.location}`);
+                if (j.work_mode) lines.push(`  Work mode: ${j.work_mode}`);
+
+                const stack = Array.isArray(j.tech_stack) ? j.tech_stack.filter(Boolean) : [];
+                if (stack.length) lines.push(`  Tech stack: ${stack.join(", ")}`);
+
+                const req = (j.requirements && typeof j.requirements === "object") ? j.requirements : null;
+                if (req) {
+                    const must = Array.isArray(req.must) ? req.must : [];
+                    const nice = Array.isArray(req.nice) ? req.nice : [];
+                    if (must.length) lines.push(`  Requirements (must): ${must.join(", ")}`);
+                    if (nice.length) lines.push(`  Requirements (nice): ${nice.join(", ")}`);
+                }
+
+                const desc = String(j.description || "").trim();
+                if (desc) {
+                    lines.push("  Description:");
+                    lines.push(`  ${desc.replace(/\n/g, "\n  ")}`);
+                }
+
+                lines.push(`  Created: ${j.created_at}`);
+                lines.push("");
+            }
+
+            if (out) out.textContent = lines.join("\n");
+        } catch (e) {
+            if (out) out.textContent = String(e);
+        }
+    });
+}
+
 
 function initRegisterForm() {
     const form = document.getElementById("registerForm");
@@ -89,8 +215,12 @@ function initRegisterForm() {
             role: fd.get("role"), email: fd.get("email"), password: fd.get("password"),
         };
 
+        // Route posters through the poster registration endpoint so company + OWNER membership is created.
+        const chosenRole = String(payload.role || "").toLowerCase();
+        const registerEndpoint = chosenRole === "poster" ? "/api/posters/register" : "/api/auth/register";
+
         try {
-            const data = await apiFetch("/api/auth/register", {
+            const data = await apiFetch(registerEndpoint, {
                 method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(payload),
             });
             if (out) out.textContent = JSON.stringify(data, null, 2);
@@ -141,7 +271,6 @@ function initLogoutButton() {
         }
     });
 }
-
 
 let resumeUploadInitialized = false;
 
@@ -212,45 +341,6 @@ function initResumeUpload() {
     });
 }
 
-async function refreshWhoAmI() {
-    const el = document.getElementById("whoami");
-    if (!el) return;
-
-    const freelancerSection = document.getElementById("freelancerSection");
-    const companySection = document.getElementById("companySection");
-
-    if (freelancerSection) freelancerSection.hidden = true;
-    if (companySection) companySection.hidden = true;
-
-    try {
-        const data = await apiFetch("/api/auth/me");
-        el.textContent = `Logged in as ${data.user.email} (role: ${data.user.role}, id: ${data.user.id})`;
-
-        const role = (data.user.role || "").toLowerCase();
-
-        if (role === "freelancer") {
-            if (freelancerSection) freelancerSection.hidden = false;
-
-            initResumeUpload();
-            // initFreelancerRecomputeButtons();
-            // initFreelancerReportButtons();
-        } else if (role === "poster") {
-            if (companySection) companySection.hidden = false;
-
-            // initCompanyRecomputeButtons();
-            // initCompanyReportButtons();
-        } else {
-            el.textContent += " (no dashboard sections for this role)";
-        }
-    } catch (e) {
-        el.textContent = "Not logged in.";
-        if (freelancerSection) freelancerSection.hidden = true;
-        if (companySection) companySection.hidden = true;
-    }
-}
-
-
-// ... existing code ...
 let freelancerMatchingInitialized = false;
 let companyMatchingInitialized = false;
 

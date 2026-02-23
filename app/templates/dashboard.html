@@ -21,8 +21,49 @@
 
 <section id="companySection" hidden>
     <h2>Company</h2>
+
+    <h3>Post a job</h3>
+    <form id="jobForm">
+        <div>
+            <label>Title<br />
+                <input type="text" name="title" required />
+            </label>
+        </div>
+        <div>
+            <label>Description<br />
+                <textarea name="description" rows="6" required></textarea>
+            </label>
+        </div>
+        <div>
+            <label>Location<br />
+                <input type="text" name="location" />
+            </label>
+        </div>
+        <div>
+            <label>Work mode<br />
+                <select name="work_mode">
+                    <option value="">(not set)</option>
+                    <option value="remote">remote</option>
+                    <option value="hybrid">hybrid</option>
+                    <option value="employee">employee</option>
+                </select>
+            </label>
+        </div>
+        <div>
+            <label>Tech stack (comma-separated)<br />
+                <input type="text" name="tech_stack" placeholder="python, flask, postgres" />
+            </label>
+        </div>
+
+        <button type="submit">Create job</button>
+    </form>
+
+    <h3>My jobs</h3>
+    <button id="btnLoadMyJobs" type="button">Load my jobs</button>
+
     <button id="btnRecomputeCompany" type="button">Recompute company matches</button>
     <button id="btnLoadCompanyReport" type="button">Load matching freelancers</button>
     <pre id="companyOut"></pre>
 </section>
+
 {% endblock %}

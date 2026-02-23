@@ -231,6 +231,49 @@ def bulk_create_jobs():
     # Matching recompute and socket emit should be triggered here (sync MVP; async later)
     return jsonify({"created_job_ids": created_ids}), 201
 
+@bp.get("/company/jobs")
+@jwt_required()
+def list_company_jobs():
+    user = _current_user()
+    _require_poster(user)
+
+    company_id = _get_user_company_id_or_none(user)
+    if company_id is None:
+        return jsonify({"error": "company_required"}), 400
+
+    page = max(int(request.args.get("page", 1)), 1)
+    per_page = min(max(int(request.args.get("per_page", 20)), 1), 100)
+
+    q = JobPost.query.filter_by(company_id=company_id).order_by(JobPost.created_at.desc(), JobPost.id.desc())
+    pagination = q.paginate(page=page, per_page=per_page, error_out=False)
+
+    return jsonify(
+        {
+            "jobs": [
+                {
+                    "id": j.id,
+                    "title": j.title,
+                    "description": j.description,
+                    "location": j.location,
+                    "work_mode": j.work_mode,
+                    "requirements": j.requirements,
+                    "tech_stack": j.tech_stack,
+                    "created_at": j.created_at.isoformat() + "Z",
+                    "updated_at": j.updated_at.isoformat() + "Z",
+                }
+                for j in pagination.items
+            ],
+            "pagination": {
+                "page": pagination.page,
+                "per_page": pagination.per_page,
+                "total": pagination.total,
+                "pages": pagination.pages,
+                "has_next": pagination.has_next,
+                "has_prev": pagination.has_prev,
+            },
+        }
+    )
+
 
 @bp.post("/register")
 def register():
