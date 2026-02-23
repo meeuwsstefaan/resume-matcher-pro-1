@@ -145,7 +145,7 @@ def invite_member_by_email():
 @jwt_required()
 def accept_invite():
     """
-    Accept an invite for the current user.
+    Accept an invitation for the current user.
     Enforces: user can only be in one company total.
     """
     user = _current_user()
@@ -161,7 +161,7 @@ def accept_invite():
     if invite.status != InviteStatus.PENDING:
         return jsonify({"error": "invite_not_pending", "status": invite.status.value}), 409
 
-    if datetime.utcnow() >= invite.expires_at:
+    if datetime.now() >= invite.expires_at:
         invite.status = InviteStatus.EXPIRED
         db.session.commit()
         return jsonify({"error": "invite_expired"}), 409
@@ -180,7 +180,7 @@ def accept_invite():
     db.session.add(membership)
 
     invite.status = InviteStatus.ACCEPTED
-    invite.accepted_at = datetime.utcnow()
+    invite.accepted_at = datetime.now()
 
     db.session.commit()
 
@@ -228,7 +228,7 @@ def bulk_create_jobs():
 
     db.session.commit()
 
-    # Matching recompute + socket emit should be triggered here (sync MVP; async later)
+    # Matching recompute and socket emit should be triggered here (sync MVP; async later)
     return jsonify({"created_job_ids": created_ids}), 201
 
 
@@ -294,7 +294,7 @@ def preview_invite():
     company = CompanyProfile.query.get(invite.company_id)
     company_name = company.company_name if company else None
 
-    now = datetime.utcnow()
+    now = datetime.now()
     computed_status = invite.status.value
     if invite.status == InviteStatus.PENDING and now >= invite.expires_at:
         computed_status = InviteStatus.EXPIRED.value
@@ -315,7 +315,7 @@ def preview_invite():
 @jwt_required()
 def revoke_invite(invite_id: int):
     """
-    Revoke an invite (OWNER/ADMIN only).
+    Revoke an invitation (OWNER/ADMIN only).
     Only affects pending invites; accepted/expired/revoked cannot be revoked again.
     """
     user = _current_user()
