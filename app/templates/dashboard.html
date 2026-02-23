@@ -16,45 +16,61 @@
     <button id="btnRecomputeFreelancer" type="button">Recompute my matches</button>
     <button id="btnRecomputeSkillsFromLatestResume" type="button">Reset skills from latest resume</button>
     <button id="btnLoadFreelancerReport" type="button">Load my matching jobs</button>
+
+    <table id="freelancerJobsTable" hidden border="1" cellpadding="6">
+        <thead>
+        <tr>
+            <th>Score</th>
+            <th>Title</th>
+            <th>Location</th>
+            <th>Work mode</th>
+            <th>Tech stack</th>
+            <th>Contact</th>
+        </tr>
+        </thead>
+        <tbody id="freelancerJobsTableBody"></tbody>
+    </table>
+
     <pre id="freelancerOut"></pre>
 </section>
 
 <section id="companySection" hidden>
     <h2>Company</h2>
 
-    <h3>Post a job</h3>
-    <form id="jobForm">
+    <h3>Company Settings</h3>
+    <form id="companySettingsForm">
         <div>
-            <label>Title<br />
-                <input type="text" name="title" required />
+            <label>Company name<br />
+                <input type="text" name="company_name" required />
             </label>
         </div>
         <div>
-            <label>Description<br />
-                <textarea name="description" rows="6" required></textarea>
+            <label>Website<br />
+                <input type="text" name="website" placeholder="https://example.com" />
             </label>
         </div>
         <div>
             <label>Location<br />
-                <input type="text" name="location" />
+                <input type="text" name="location" placeholder="City, Country" />
             </label>
         </div>
         <div>
-            <label>Work mode<br />
-                <select name="work_mode">
-                    <option value="">(not set)</option>
-                    <option value="remote">remote</option>
-                    <option value="hybrid">hybrid</option>
-                    <option value="employee">employee</option>
-                </select>
+            <label>Contact name<br />
+                <input type="text" name="contact_name" />
             </label>
         </div>
         <div>
-            <label>Tech stack (comma-separated)<br />
-                <input type="text" name="tech_stack" placeholder="python, flask, postgres" />
+            <label>Contact email<br />
+                <input type="email" name="contact_email" />
             </label>
         </div>
+        <button id="btnLoadCompanySettings" type="button">Load settings</button>
+        <button type="submit">Save settings</button>
+    </form>
 
+    <h3>Post a job</h3>
+    <form id="jobForm">
+        <!-- ... existing code ... -->
         <button type="submit">Create job</button>
     </form>
 
@@ -63,7 +79,11 @@
 
     <button id="btnRecomputeCompany" type="button">Recompute company matches</button>
     <button id="btnLoadCompanyReport" type="button">Load matching freelancers</button>
+
+    <div id="companyMatchesByJob"></div>
+
     <pre id="companyOut"></pre>
 </section>
+
 
 {% endblock %}

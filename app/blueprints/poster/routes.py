@@ -86,6 +86,58 @@ def get_my_company():
         }
     })
 
+@bp.put("/company")
+@jwt_required()
+def update_my_company():
+    """
+    Update the authenticated poster's company profile.
+    Only OWNER/ADMIN can update.
+    """
+    user = _current_user()
+    _require_poster(user)
+
+    company_id = _get_user_company_id_or_none(user)
+    if company_id is None:
+        return jsonify({"error": "company_required"}), 400
+
+    my_membership = CompanyMember.query.filter_by(user_id=user.id, company_id=company_id).first()
+    if not my_membership or my_membership.member_role not in {CompanyMemberRole.OWNER, CompanyMemberRole.ADMIN}:
+        return jsonify({"error": "insufficient_permissions"}), 403
+
+    company = CompanyProfile.query.get_or_404(company_id)
+    payload = request.get_json(force=True) or {}
+
+    company_name = (payload.get("company_name") or "").strip()
+    if company_name:
+        company.company_name = company_name
+
+    if "website" in payload:
+        company.website = (payload.get("website") or "").strip() or None
+    if "location" in payload:
+        company.location = (payload.get("location") or "").strip() or None
+    if "contact_name" in payload:
+        company.contact_name = (payload.get("contact_name") or "").strip() or None
+    if "contact_email" in payload:
+        company.contact_email = (payload.get("contact_email") or "").strip() or None
+
+    if not (company.company_name or "").strip():
+        return jsonify({"error": "company_name_required"}), 400
+
+    db.session.commit()
+
+    return jsonify(
+        {
+            "updated": True,
+            "company": {
+                "id": company.id,
+                "company_name": company.company_name,
+                "website": company.website,
+                "location": company.location,
+                "contact_name": company.contact_name,
+                "contact_email": company.contact_email,
+            },
+        }
+    )
 
 @bp.post("/company/invites")
 @jwt_required()
@@ -219,6 +271,8 @@ def bulk_create_jobs():
             description=description,
             location=j.get("location"),
             work_mode=j.get("work_mode"),
+            contact_email=(j.get("contact_email") or None),
+            contact_phone=(j.get("contact_phone") or None),
             requirements=j.get("requirements") or {},
             tech_stack=j.get("tech_stack") or [],
         )
@@ -230,6 +284,7 @@ def bulk_create_jobs():
 
     # Matching recompute and socket emit should be triggered here (sync MVP; async later)
     return jsonify({"created_job_ids": created_ids}), 201
+
 
 @bp.get("/company/jobs")
 @jwt_required()
@@ -256,6 +311,8 @@ def list_company_jobs():
                     "description": j.description,
                     "location": j.location,
                     "work_mode": j.work_mode,
+                    "contact_email": j.contact_email,
+                    "contact_phone": j.contact_phone,
                     "requirements": j.requirements,
                     "tech_stack": j.tech_stack,
                     "created_at": j.created_at.isoformat() + "Z",
@@ -273,7 +330,6 @@ def list_company_jobs():
             },
         }
     )
-
 
 @bp.post("/register")
 def register():

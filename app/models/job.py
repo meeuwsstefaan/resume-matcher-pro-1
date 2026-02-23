@@ -15,6 +15,9 @@ class JobPost(db.Model):
     location = db.Column(db.String(255), nullable=True)
     work_mode = db.Column(db.String(32), nullable=True)  # remote/hybrid/employee (string to avoid enum drift)
 
+    contact_email = db.Column(db.String(255), nullable=True)
+    contact_phone = db.Column(db.String(50), nullable=True)
+
     requirements = db.Column(db.JSON, nullable=False, default=dict)  # { "must": [...], "nice": [...], ... }
     tech_stack = db.Column(db.JSON, nullable=False, default=list)    # normalized stack tokens
 

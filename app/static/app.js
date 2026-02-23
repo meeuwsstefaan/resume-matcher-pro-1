@@ -32,7 +32,6 @@ async function apiFetch(path, options = {}) {
     return data;
 }
 
-
 async function refreshWhoAmI() {
     const el = document.getElementById("whoami");
     if (!el) return;
@@ -57,6 +56,7 @@ async function refreshWhoAmI() {
         } else if (role === "poster") {
             if (companySection) companySection.hidden = false;
 
+            initCompanySettingsForm();
             initJobForm();
             initCompanyJobsList();
             initCompanyMatchingButtons();
@@ -68,6 +68,75 @@ async function refreshWhoAmI() {
         if (freelancerSection) freelancerSection.hidden = true;
         if (companySection) companySection.hidden = true;
     }
+}
+
+let companySettingsInitialized = false;
+
+function initCompanySettingsForm() {
+    if (companySettingsInitialized) return;
+
+    const form = document.getElementById("companySettingsForm");
+    const btnLoad = document.getElementById("btnLoadCompanySettings");
+    if (!form || !btnLoad) return;
+
+    const companySection = document.getElementById("companySection");
+    if (companySection && companySection.hidden) return;
+
+    companySettingsInitialized = true;
+
+    const out = document.getElementById("companyOut");
+
+    async function loadSettings() {
+        if (out) out.textContent = "Loading company settings...";
+        try {
+            const data = await apiFetch("/api/posters/company");
+            const c = (data && data.company) ? data.company : null;
+
+            if (!c) {
+                if (out) out.textContent = "No company found for your user account.";
+                return;
+            }
+
+            form.company_name.value = c.company_name || "";
+            form.website.value = c.website || "";
+            form.location.value = c.location || "";
+            form.contact_name.value = c.contact_name || "";
+            form.contact_email.value = c.contact_email || "";
+
+            if (out) out.textContent = "Company settings loaded.";
+        } catch (e) {
+            if (out) out.textContent = String(e);
+        }
+    }
+
+    btnLoad.addEventListener("click", loadSettings);
+
+    form.addEventListener("submit", async (ev) => {
+        ev.preventDefault();
+        if (out) out.textContent = "Saving company settings...";
+
+        const payload = {
+            company_name: String(form.company_name.value || "").trim(),
+            website: String(form.website.value || "").trim(),
+            location: String(form.location.value || "").trim(),
+            contact_name: String(form.contact_name.value || "").trim(),
+            contact_email: String(form.contact_email.value || "").trim(),
+        };
+
+        try {
+            const data = await apiFetch("/api/posters/company", {
+                method: "PUT",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(payload),
+            });
+            if (out) out.textContent = JSON.stringify(data, null, 2);
+        } catch (e) {
+            if (out) out.textContent = String(e);
+        }
+    });
+
+    // auto-load on first init (so it's persistent on dashboard)
+    loadSettings();
 }
 
 let jobFormInitialized = false;
@@ -97,6 +166,9 @@ function initJobForm() {
         const location = String(fd.get("location") || "").trim();
         const workMode = String(fd.get("work_mode") || "").trim();
 
+        const contactEmail = String(fd.get("contact_email") || "").trim();
+        const contactPhone = String(fd.get("contact_phone") || "").trim();
+
         const techStackRaw = String(fd.get("tech_stack") || "");
         const techStack = techStackRaw
             .split(",")
@@ -110,6 +182,8 @@ function initJobForm() {
                     description: description,
                     location: location || null,
                     work_mode: workMode || null,
+                    contact_email: contactEmail || null,
+                    contact_phone: contactPhone || null,
                     tech_stack: techStack,
                     requirements: {}
                 }
@@ -193,7 +267,6 @@ function initCompanyJobsList() {
         }
     });
 }
-
 
 function initRegisterForm() {
     const form = document.getElementById("registerForm");
@@ -353,36 +426,69 @@ function initFreelancerMatchingButtons() {
     const btnLF = document.getElementById("btnLoadFreelancerReport");
     const outF = document.getElementById("freelancerOut");
 
-    if (btnRF) {
-        btnRF.addEventListener("click", async () => {
-            if (outF) outF.textContent = "Recomputing (freelancer scope)...";
-            try {
-                const data = await apiFetch("/api/matching/recompute", { method: "POST" });
-                if (outF) outF.textContent = JSON.stringify(data, null, 2);
-            } catch (e) {
-                if (outF) outF.textContent = String(e);
-            }
-        });
-    }
+    const table = document.getElementById("freelancerJobsTable");
+    const tbody = document.getElementById("freelancerJobsTableBody");
 
-    if (btnRS) {
-        btnRS.addEventListener("click", async () => {
-            if (outF) outF.textContent = "Resetting skills from latest resume...";
-            try {
-                const data = await apiFetch("/api/freelancers/me/resume/recompute-skills", { method: "POST" });
-                if (outF) outF.textContent = JSON.stringify(data, null, 2);
-            } catch (e) {
-                if (outF) outF.textContent = String(e);
-            }
-        });
-    }
+    // ... existing code ...
 
     if (btnLF) {
         btnLF.addEventListener("click", async () => {
             if (outF) outF.textContent = "Loading freelancer report...";
+            if (table) table.hidden = true;
+            if (tbody) tbody.innerHTML = "";
+
             try {
-                const data = await apiFetch("/api/matching/freelancer/jobs?min_score=0&page=1&page_size=20");
-                if (outF) outF.textContent = JSON.stringify(data, null, 2);
+                const data = await apiFetch("/api/matching/freelancer/jobs?min_score=0.01&page=1&page_size=50");
+                const items = Array.isArray(data.items) ? data.items : [];
+
+                if (!items.length) {
+                    if (outF) outF.textContent = "No matching jobs yet. (Try recompute.)";
+                    return;
+                }
+
+                for (const it of items) {
+                    const job = it.job || {};
+                    const stack = Array.isArray(job.tech_stack) ? job.tech_stack : [];
+
+                    const score = String(it.score ?? "");
+                    const title = String(job.title ?? "");
+                    const location = String(job.location ?? "");
+                    const workMode = String(job.work_mode ?? "");
+                    const techStack = stack.join(", ");
+                    const contact = [job.contact_email, job.contact_phone].filter(Boolean).join(" / ");
+
+                    const tr = document.createElement("tr");
+
+                    const tdScore = document.createElement("td");
+                    tdScore.textContent = score;
+
+                    const tdTitle = document.createElement("td");
+                    tdTitle.textContent = title;
+
+                    const tdLoc = document.createElement("td");
+                    tdLoc.textContent = location;
+
+                    const tdMode = document.createElement("td");
+                    tdMode.textContent = workMode;
+
+                    const tdStack = document.createElement("td");
+                    tdStack.textContent = techStack;
+
+                    const tdContact = document.createElement("td");
+                    tdContact.textContent = contact;
+
+                    tr.appendChild(tdScore);
+                    tr.appendChild(tdTitle);
+                    tr.appendChild(tdLoc);
+                    tr.appendChild(tdMode);
+                    tr.appendChild(tdStack);
+                    tr.appendChild(tdContact);
+
+                    if (tbody) tbody.appendChild(tr);
+                }
+
+                if (table) table.hidden = false;
+                if (outF) outF.textContent = "";
             } catch (e) {
                 if (outF) outF.textContent = String(e);
             }
@@ -398,9 +504,105 @@ function initCompanyMatchingButtons() {
     const btnLC = document.getElementById("btnLoadCompanyReport");
     const outC = document.getElementById("companyOut");
 
+    const container = document.getElementById("companyMatchesByJob");
+
+    function clearTables() {
+        if (container) container.innerHTML = "";
+    }
+
+    function renderJobGroup(job, rows) {
+        const jobTitle = String(job.title ?? "");
+        const jobLoc = String(job.location ?? "");
+        const jobMode = String(job.work_mode ?? "");
+        const jobStack = Array.isArray(job.tech_stack) ? job.tech_stack : [];
+
+        const headerBits = [
+            jobTitle ? jobTitle : "(untitled job)",
+            jobLoc ? `Location: ${jobLoc}` : null,
+            jobMode ? `Mode: ${jobMode}` : null,
+            jobStack.length ? `Stack: ${jobStack.join(", ")}` : null,
+        ].filter(Boolean);
+
+        const h = document.createElement("h4");
+        h.textContent = headerBits.join(" | ");
+
+        const table = document.createElement("table");
+        table.border = "1";
+        table.cellPadding = "6";
+        table.style.marginBottom = "16px";
+        table.style.width = "100%";
+
+        const thead = document.createElement("thead");
+        const trh = document.createElement("tr");
+
+        const cols = ["Score", "Freelancer", "Headline", "Location", "Work mode", "Skills", "Contact"];
+        for (const c of cols) {
+            const th = document.createElement("th");
+            th.textContent = c;
+            trh.appendChild(th);
+        }
+        thead.appendChild(trh);
+
+        const tbody = document.createElement("tbody");
+
+        for (const it of rows) {
+            const f = it.freelancer || {};
+            const score = String(it.score ?? "");
+            const name = String(f.full_name ?? "");
+            const headline = String(f.headline ?? "");
+            const loc = String(f.location ?? "");
+            const mode = String(f.work_mode ?? "");
+            const skills = Array.isArray(f.skills) ? f.skills : [];
+            const contact = [f.contact_email, f.contact_phone].filter(Boolean).join(" / ");
+
+            const tr = document.createElement("tr");
+
+            const tdScore = document.createElement("td");
+            tdScore.textContent = score;
+
+            const tdName = document.createElement("td");
+            tdName.textContent = name;
+
+            const tdHeadline = document.createElement("td");
+            tdHeadline.textContent = headline;
+
+            const tdLoc = document.createElement("td");
+            tdLoc.textContent = loc;
+
+            const tdMode = document.createElement("td");
+            tdMode.textContent = mode;
+
+            const tdSkills = document.createElement("td");
+            tdSkills.textContent = skills.join(", ");
+
+            const tdContact = document.createElement("td");
+            tdContact.textContent = contact;
+
+            tr.appendChild(tdScore);
+            tr.appendChild(tdName);
+            tr.appendChild(tdHeadline);
+            tr.appendChild(tdLoc);
+            tr.appendChild(tdMode);
+            tr.appendChild(tdSkills);
+            tr.appendChild(tdContact);
+
+            tbody.appendChild(tr);
+        }
+
+        table.appendChild(thead);
+        table.appendChild(tbody);
+
+        if (container) {
+            container.appendChild(h);
+            container.appendChild(table);
+        }
+    }
+
     if (btnRC) {
         btnRC.addEventListener("click", async () => {
             if (outC) outC.textContent = "Recomputing (company scope)...";
+            clearTables();
+
             try {
                 const data = await apiFetch("/api/matching/recompute", { method: "POST" });
                 if (outC) outC.textContent = JSON.stringify(data, null, 2);
@@ -412,17 +614,46 @@ function initCompanyMatchingButtons() {
 
     if (btnLC) {
         btnLC.addEventListener("click", async () => {
-            if (outC) outC.textContent = "Loading company report...";
+            if (outC) outC.textContent = "Loading matching freelancers...";
+            clearTables();
+
             try {
-                const data = await apiFetch("/api/matching/company/freelancers?min_score=0&page=1&page_size=20");
-                if (outC) outC.textContent = JSON.stringify(data, null, 2);
+                const data = await apiFetch("/api/matching/company/freelancers?min_score=0.0001&page=1&page_size=200");
+                const items = Array.isArray(data.items) ? data.items : [];
+
+                if (!items.length) {
+                    if (outC) outC.textContent = "No matching freelancers yet. (Try recompute.)";
+                    return;
+                }
+
+                // Group by job.id
+                const groups = new Map(); // jobId -> { job, rows: [] }
+                for (const it of items) {
+                    const job = it.job || {};
+                    const jobId = job.id;
+                    if (jobId == null) continue;
+
+                    if (!groups.has(jobId)) {
+                        groups.set(jobId, { job: job, rows: [] });
+                    }
+                    groups.get(jobId).rows.push(it);
+                }
+
+                // Render in job id order (API already sorts by job_id asc, but we’ll be explicit)
+                const jobIds = Array.from(groups.keys()).sort((a, b) => Number(a) - Number(b));
+                for (const jobId of jobIds) {
+                    const g = groups.get(jobId);
+                    renderJobGroup(g.job, g.rows);
+                }
+
+                if (outC) outC.textContent = "";
             } catch (e) {
                 if (outC) outC.textContent = String(e);
             }
         });
     }
 }
-// ... existing code ...
+
 
 document.addEventListener("DOMContentLoaded", () => {
     initRegisterForm();

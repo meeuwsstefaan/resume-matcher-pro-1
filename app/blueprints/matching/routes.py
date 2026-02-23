@@ -167,6 +167,12 @@ def my_matching_jobs():
         .order_by(Match.score.desc())
     )
 
+    # Treat score==0 as "not a match"
+    if min_score <= Decimal("0"):
+        q = q.filter(Match.score > Decimal("0"))
+    else:
+        q = q.filter(Match.score >= min_score)
+
     total = q.count()
     rows = q.offset((page - 1) * page_size).limit(page_size).all()
 
@@ -239,9 +245,14 @@ def my_company_matching_freelancers():
         .join(JobPost, JobPost.id == Match.job_id)
         .join(FreelancerProfile, FreelancerProfile.id == Match.freelancer_id)
         .filter(JobPost.company_id == company_id)
-        .filter(Match.score >= min_score)
         .order_by(JobPost.id.asc(), Match.score.desc())
     )
+
+    # Treat score==0 as "not a match"
+    if min_score <= Decimal("0"):
+        q = q.filter(Match.score > Decimal("0"))
+    else:
+        q = q.filter(Match.score >= min_score)
 
     if job_id_int is not None:
         q = q.filter(JobPost.id == job_id_int)
