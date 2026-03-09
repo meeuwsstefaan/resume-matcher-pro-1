@@ -23,7 +23,7 @@ def register_socket_handlers(socketio):
         join_room(room)
         emit("joined", {"room": room})
 
-    # Attaches event listeners (e.g. @socketio.on("event") ...) to your Socket.IO server.
+    # Attaches event listeners (e.g., @socketio.on("event") ...) to your Socket.IO server.
     @socketio.on("disconnect")
     def on_disconnect():
         pass

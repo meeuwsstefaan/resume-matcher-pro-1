@@ -429,71 +429,75 @@ function initFreelancerMatchingButtons() {
     const table = document.getElementById("freelancerJobsTable");
     const tbody = document.getElementById("freelancerJobsTableBody");
 
-    // ... existing code ...
-
     if (btnLF) {
-        btnLF.addEventListener("click", async () => {
-            if (outF) outF.textContent = "Loading freelancer report...";
-            if (table) table.hidden = true;
-            if (tbody) tbody.innerHTML = "";
+    btnLF.addEventListener("click", async () => {
+        if (outF) outF.textContent = "Loading freelancer report...";
+        if (table) table.hidden = true;
+        if (tbody) tbody.innerHTML = "";
 
-            try {
-                const data = await apiFetch("/api/matching/freelancer/jobs?min_score=0.01&page=1&page_size=50");
-                const items = Array.isArray(data.items) ? data.items : [];
+        try {
+            const data = await apiFetch("/api/matching/freelancer/jobs?min_score=0.0001&page=1&page_size=50");
+            const items = Array.isArray(data.items) ? data.items : [];
 
-                if (!items.length) {
-                    if (outF) outF.textContent = "No matching jobs yet. (Try recompute.)";
-                    return;
-                }
-
-                for (const it of items) {
-                    const job = it.job || {};
-                    const stack = Array.isArray(job.tech_stack) ? job.tech_stack : [];
-
-                    const score = String(it.score ?? "");
-                    const title = String(job.title ?? "");
-                    const location = String(job.location ?? "");
-                    const workMode = String(job.work_mode ?? "");
-                    const techStack = stack.join(", ");
-                    const contact = [job.contact_email, job.contact_phone].filter(Boolean).join(" / ");
-
-                    const tr = document.createElement("tr");
-
-                    const tdScore = document.createElement("td");
-                    tdScore.textContent = score;
-
-                    const tdTitle = document.createElement("td");
-                    tdTitle.textContent = title;
-
-                    const tdLoc = document.createElement("td");
-                    tdLoc.textContent = location;
-
-                    const tdMode = document.createElement("td");
-                    tdMode.textContent = workMode;
-
-                    const tdStack = document.createElement("td");
-                    tdStack.textContent = techStack;
-
-                    const tdContact = document.createElement("td");
-                    tdContact.textContent = contact;
-
-                    tr.appendChild(tdScore);
-                    tr.appendChild(tdTitle);
-                    tr.appendChild(tdLoc);
-                    tr.appendChild(tdMode);
-                    tr.appendChild(tdStack);
-                    tr.appendChild(tdContact);
-
-                    if (tbody) tbody.appendChild(tr);
-                }
-
-                if (table) table.hidden = false;
-                if (outF) outF.textContent = "";
-            } catch (e) {
-                if (outF) outF.textContent = String(e);
+            if (!items.length) {
+                if (outF) outF.textContent = "No matching jobs yet. (Try recompute.)";
+                return;
             }
-        });
-    }
+
+            for (const it of items) {
+                const job = it.job || {};
+                const stack = Array.isArray(job.tech_stack) ? job.tech_stack : [];
+
+                const score = String(it.score ?? "");
+                const companyName = String(job.company_name ?? "");
+                const title = String(job.title ?? "");
+                const location = String(job.location ?? "");
+                const workMode = String(job.work_mode ?? "");
+                const techStack = stack.join(", ");
+                const contact = [job.contact_email, job.contact_phone].filter(Boolean).join(" / ");
+
+                const tr = document.createElement("tr");
+
+                const tdScore = document.createElement("td");
+                tdScore.textContent = score;
+
+                const tdCompany = document.createElement("td");
+                tdCompany.textContent = companyName;
+
+                const tdTitle = document.createElement("td");
+                tdTitle.textContent = title;
+
+                const tdLoc = document.createElement("td");
+                tdLoc.textContent = location;
+
+                const tdMode = document.createElement("td");
+                tdMode.textContent = workMode;
+
+                const tdStack = document.createElement("td");
+                tdStack.textContent = techStack;
+
+                const tdContact = document.createElement("td");
+                tdContact.textContent = contact;
+
+                tr.appendChild(tdScore);
+                tr.appendChild(tdCompany);
+                tr.appendChild(tdTitle);
+                tr.appendChild(tdLoc);
+                tr.appendChild(tdMode);
+                tr.appendChild(tdStack);
+                tr.appendChild(tdContact);
+
+                if (tbody) tbody.appendChild(tr);
+            }
+
+            if (table) table.hidden = false;
+            if (outF) outF.textContent = "";
+        } catch (e) {
+            if (outF) outF.textContent = String(e);
+        }
+    });
+}
+
 }
 
 function initCompanyMatchingButtons() {

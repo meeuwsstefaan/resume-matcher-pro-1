@@ -21,6 +21,7 @@ DEFAULT_SKILL_KEYWORDS = (
     # agentic AI
     "memory and context handling", "multi-agent systems", "feedback loops", "workflow automation",
     "ai agents", "goal-oriented reasoning", "tool use and integration", "autonomous decision making",
+    "ai agent architecture",
     #
     # 8 types of LLMs used in AI Agents
     #
@@ -35,12 +36,13 @@ DEFAULT_SKILL_KEYWORDS = (
     #
     # TYPICAL AI SKILLS
     #
+    "systematic testing", "qa",
     "flask", "fastapi", "django",
     "postgres", "mysql", "sqlite",
     "docker", "kubernetes",
     "aws", "gcp", "azure",
-    "react", "node",
-    "angularjs", "angular", "vue.js", "laravel", "laravel lumen",
+    "react", "node", "node.js", "svelte",
+    "angular.js", "angular", "vue.js", "laravel", "laravel lumen",
     "symphony", "next.js", "nuxt.js",
     "react native", "flutter", "html5", "css",
     "json", "bootstrap", "ant design", "microservices",
@@ -70,6 +72,7 @@ DEFAULT_SKILL_KEYWORDS = (
     # AI SKILLS
     #
     # Core AI
+    "prompt engineering",
     "artificial intelligence", "machine learning", "deep learning", "neural networks",
     # Natural Language Processing
     "natural language processing", "nlp", "text analysis", "sentiment analysis",
@@ -82,7 +85,7 @@ DEFAULT_SKILL_KEYWORDS = (
     # Large Language Models
     "llm", "transformers", "prompt engineering", "few-shot learning",
     # Retrieval and Generation
-    "rag", "semantic search", "vector database", "embedding", "knowledge graphs",
+    "rag", "rag systems", "semantic search", "vector database", "embedding", "knowledge graphs",
     # AI Infrastructure
     "cuda", "model deployment", "model optimization", "feature engineering",
     "hyperparameter tuning", "mlops", "model monitoring", "data versioning",
@@ -181,4 +184,9 @@ DEFAULT_SKILL_KEYWORDS = (
     "perplexity", "notion ai", "gamma", "fireflies.ai", "mem.ai", "otter.ai", "elicit", "consensus",
     # Coding & Development
     "cursor", "lovable", "github copilot", "codeium", "tabnine", "amazon codewhisperer", "sourcegraph"
+    #
+    # OTHER
+    #
+    "ai", "artificial intelligence", "machine learning", "deep learning", "neural networks",
+    "langgraph", "langchain", "langfuse", "langsmith"
 )

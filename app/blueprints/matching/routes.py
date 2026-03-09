@@ -6,7 +6,7 @@ from flask import jsonify, request
 from flask_jwt_extended import get_jwt, get_jwt_identity, jwt_required
 
 from app.extensions import db
-from app.models.company import CompanyMember
+from app.models.company import CompanyMember, CompanyProfile
 from app.models.freelancer import FreelancerProfile
 from app.models.job import JobPost
 from app.models.match import Match
@@ -142,7 +142,7 @@ def my_matching_jobs():
     """
     Freelancer live report: list matching jobs for the authenticated freelancer.
     Query:
-      - min_score (default 0.0)
+      - min_score (default > 0; score==0 is not considered a match)
       - page, page_size
     """
     user = _current_user()
@@ -160,10 +160,10 @@ def my_matching_jobs():
     page, page_size = _paginate_params()
 
     q = (
-        db.session.query(Match, JobPost)
+        db.session.query(Match, JobPost, CompanyProfile)
         .join(JobPost, JobPost.id == Match.job_id)
+        .join(CompanyProfile, CompanyProfile.id == JobPost.company_id)
         .filter(Match.freelancer_id == profile.id)
-        .filter(Match.score >= min_score)
         .order_by(Match.score.desc())
     )
 
@@ -177,7 +177,7 @@ def my_matching_jobs():
     rows = q.offset((page - 1) * page_size).limit(page_size).all()
 
     items = []
-    for m, j in rows:
+    for m, j, c in rows:
         items.append(
             {
                 "match_id": m.id,
@@ -186,9 +186,12 @@ def my_matching_jobs():
                 "job": {
                     "id": j.id,
                     "company_id": j.company_id,
+                    "company_name": c.company_name,
                     "title": j.title,
                     "location": j.location,
                     "work_mode": j.work_mode,
+                    "contact_email": j.contact_email,
+                    "contact_phone": j.contact_phone,
                     "tech_stack": j.tech_stack or [],
                     "requirements": j.requirements or {},
                     "created_at": j.created_at.isoformat() + "Z" if j.created_at else None,
@@ -206,6 +209,7 @@ def my_matching_jobs():
             "items": items,
         }
     )
+
 
 
 @bp.get("/company/freelancers")
